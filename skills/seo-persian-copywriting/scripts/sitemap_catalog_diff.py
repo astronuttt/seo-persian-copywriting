@@ -5,6 +5,7 @@ Answers, in one run:
   - how many products are indexable (published minus POS-only/hidden/noindex)
   - how many sitemap URLs are live products  -> `missing`  = live products absent from sitemap
   - how many sitemap URLs point at old slugs -> `orphan`   = 301s burning crawl budget / stale cache
+  - how many excluded (POS-only/noindex) products leak into the sitemap
   - whether the sitemap cache is frozen (max <lastmod> vs newest product date_modified)
   - how widespread title boilerplate, >62-char titles, missing price/Offer, or missing meta are
 
@@ -13,7 +14,7 @@ Auth (env vars, either pair works):
   WOOCOMMERCE_CONSUMER_KEY     ck_...  (with WOOCOMMERCE_CONSUMER_SECRET)
   WP_USERNAME + WP_APP_PASSWORD        (Basic auth fallback if WC keys are unset)
 
-Exit code: 0 = sitemap matches live indexable catalog, 1 = missing or orphan URLs found, 2 = config error.
+Exit code: 0 = sitemap matches live indexable catalog, 1 = missing, orphan, or POS-leaked URLs found, 2 = config error.
 """
 from __future__ import annotations
 
@@ -27,7 +28,9 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 
-DEFAULT_UA = {"User-Agent": "Mozilla/5.0 (compatible; seo-persian-copywriting/1.1)"}
+DEFAULT_UA = {"User-Agent": "Mozilla/5.0 (compatible; seo-persian-copywriting/1.2)"}
+# Archive URLs that Rank Math legitimately places in product-sitemap1.xml
+ARCHIVE_PATHS = {"/shop", "/فروشگاه"}
 
 
 def norm_url(url: str) -> str:
@@ -37,6 +40,11 @@ def norm_url(url: str) -> str:
     comparing raw strings invents false orphans on Persian slugs.
     """
     return urllib.parse.unquote(url or "").rstrip("/").lower()
+
+
+def is_shop_archive_url(url: str) -> bool:
+    path = urllib.parse.unquote(urllib.parse.urlsplit(url or "").path).rstrip("/").lower()
+    return path in ARCHIVE_PATHS
 
 
 def meta_val(product: dict, key: str):
@@ -58,6 +66,19 @@ def is_pos_or_noindex(product: dict) -> bool:
     return isinstance(robots, str) and "noindex" in robots.lower()
 
 
+def _prod_brief(p: dict) -> dict:
+    return {
+        "id": p.get("id"),
+        "date_created": (p.get("date_created") or "")[:10],
+        "name": p.get("name", ""),
+        "permalink": urllib.parse.unquote(p.get("permalink", "")),
+        "catalog_visibility": p.get("catalog_visibility"),
+        "hosh_visibility": meta_val(p, "_hosh_visibility"),
+        "rank_math_robots": meta_val(p, "rank_math_robots"),
+        "rank_math_title": str(meta_val(p, "rank_math_title") or ""),
+    }
+
+
 def analyze_catalog(
     sitemap_urls: list[str],
     lastmods: list[str],
@@ -65,14 +86,18 @@ def analyze_catalog(
     store_name: str = "هوش استور",
 ) -> dict:
     """Pure diff computation (unit-testable without network)."""
+    archive_urls = [u for u in sitemap_urls if is_shop_archive_url(u)]
+    product_sm_urls = [u for u in sitemap_urls if not is_shop_archive_url(u)]
+
     indexable = [p for p in products if not is_pos_or_noindex(p)]
     excluded = [p for p in products if is_pos_or_noindex(p)]
 
-    sm_norm = {norm_url(u) for u in sitemap_urls}
+    sm_norm = {norm_url(u) for u in product_sm_urls}
     live_norm = {norm_url(p.get("permalink", "")) for p in products if p.get("permalink")}
 
     missing = [p for p in indexable if norm_url(p.get("permalink", "")) not in sm_norm]
-    orphan = [u for u in sitemap_urls if norm_url(u) not in live_norm]
+    orphan = [u for u in product_sm_urls if norm_url(u) not in live_norm]
+    pos_leaked = [p for p in excluded if norm_url(p.get("permalink", "")) in sm_norm]
 
     def mstr(p: dict, k: str) -> str:
         return str(meta_val(p, k) or "")
@@ -99,10 +124,12 @@ def analyze_catalog(
         "indexable_products": len(indexable),
         "excluded_pos_or_noindex": len(excluded),
         "excluded_visibility": dict(Counter(p.get("catalog_visibility") for p in excluded)),
-        "sitemap_urls": len(sitemap_urls),
-        "matched_live_urls": len(sitemap_urls) - len(orphan),
+        "sitemap_archive_urls": len(archive_urls),
+        "sitemap_urls": len(product_sm_urls),
+        "matched_live_urls": len(product_sm_urls) - len(orphan),
         "orphan_count": len(orphan),
         "missing_count": len(missing),
+        "pos_leaked_count": len(pos_leaked),
         "sitemap_lastmod_min": oldest_lm,
         "sitemap_lastmod_max": newest_lm,
         "newest_product_modified": newest_prod,
@@ -111,12 +138,14 @@ def analyze_catalog(
         "titles_over_62_chars": len(overlen),
         "indexable_without_price": len(noprice),
         "indexable_without_meta": len(nodesc),
-        "missing_sample": [
-            {"id": p.get("id"), "date_created": (p.get("date_created") or "")[:10], "name": p.get("name", "")}
-            for p in missing[:20]
-        ],
-        "orphan_sample": [urllib.parse.unquote(u) for u in orphan[:20]],
-        "ok": not (missing or orphan),
+        "missing_sample": [_prod_brief(p) for p in missing[:50]],
+        "orphan_sample": [urllib.parse.unquote(u) for u in orphan[:50]],
+        "pos_leaked_items": [_prod_brief(p) for p in pos_leaked[:50]],
+        "boilerplate_items": [_prod_brief(p) for p in boilerplate[:50]],
+        "overlen_items": [_prod_brief(p) for p in overlen[:50]],
+        "without_price_items": [_prod_brief(p) for p in noprice[:50]],
+        "without_meta_items": [_prod_brief(p) for p in nodesc[:50]],
+        "ok": not (missing or orphan or pos_leaked),
     }
 
 
@@ -199,9 +228,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"published products        : {report['published_products']}")
         print(f"indexable (visible)       : {report['indexable_products']}")
         print(f"POS-only / noindex        : {report['excluded_pos_or_noindex']}  visibility={report['excluded_visibility']}")
-        print(f"sitemap product URLs      : {report['sitemap_urls']}")
+        print(f"sitemap product URLs      : {report['sitemap_urls']} (+{report['sitemap_archive_urls']} shop archive ignored)")
         print(f"  matched live products   : {report['matched_live_urls']}")
         print(f"  ORPHAN (old slugs, 301) : {report['orphan_count']}")
+        print(f"  POS/noindex LEAKED      : {report['pos_leaked_count']}")
         print(f"MISSING live products     : {report['missing_count']}  <-- invisible to Google")
         print(f"sitemap lastmod range     : {report['sitemap_lastmod_min']} .. {report['sitemap_lastmod_max']}")
         print(f"newest product modified   : {report['newest_product_modified']}")
@@ -211,6 +241,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"titles over 62 chars      : {report['titles_over_62_chars']}")
         print(f"indexable w/o price       : {report['indexable_without_price']} (no Offer price in schema)")
         print(f"indexable w/o meta desc   : {report['indexable_without_meta']}")
+        if report["pos_leaked_items"]:
+            print("\nPOS-only / noindex products leaking into sitemap:")
+            for p in report["pos_leaked_items"][:10]:
+                print(f"  [{p['id']}] vis={p['catalog_visibility']} hosh={p['hosh_visibility']} robots={p['rank_math_robots']} | {p['name'][:55]}")
         if report["missing_sample"]:
             print("\nfirst missing:")
             for p in report["missing_sample"][:10]:

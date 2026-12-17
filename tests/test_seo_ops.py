@@ -18,10 +18,12 @@ import wc_seo  # noqa: E402
 
 class SitemapCatalogDiffTests(unittest.TestCase):
     def test_case_insensitive_percent_escape_matching(self):
-        # Rank Math emits %d9..., WC REST emits %D9... — must match without false orphans
+        # Rank Math emits /shop/ archive + %d9..., WC REST emits %D9... — must match without false orphans
         sm_urls = [
+            "https://example.ir/shop/",
             "https://example.ir/product/%d9%be%d8%a7%d9%88%d8%b1%d8%a8%d8%a7%d9%86%da%a9/",
             "https://example.ir/product/old-renamed-slug/",
+            "https://example.ir/product/pos-hidden/",
         ]
         lastmods = ["2026-10-01T00:00:00+00:00", "2026-10-05T00:00:00+00:00"]
         products = [
@@ -65,8 +67,10 @@ class SitemapCatalogDiffTests(unittest.TestCase):
         self.assertEqual(rep["published_products"], 3)
         self.assertEqual(rep["indexable_products"], 2)
         self.assertEqual(rep["excluded_pos_or_noindex"], 1)
-        self.assertEqual(rep["matched_live_urls"], 1)
+        self.assertEqual(rep["sitemap_archive_urls"], 1)
+        self.assertEqual(rep["matched_live_urls"], 2)
         self.assertEqual(rep["orphan_count"], 1)
+        self.assertEqual(rep["pos_leaked_count"], 1)
         self.assertEqual(rep["missing_count"], 1)
         self.assertTrue(rep["cache_frozen"])
         self.assertEqual(rep["titles_with_boilerplate"], 1)
