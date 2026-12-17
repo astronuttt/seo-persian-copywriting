@@ -19,12 +19,25 @@ ZWNJ = "\u200c"
 class SanitizeBasics(unittest.TestCase):
     def test_merged_verbs_get_zwnj(self):
         self.assertEqual(s.sanitize("میشود و نمیکند"), "می‌شود و نمی‌کند")
+        self.assertEqual(
+            s.sanitize("میدارد و میبرد و میخورد و مینشیند و میچسبد و میتوانید"),
+            "می‌دارد و می‌برد و می‌خورد و می‌نشیند و می‌چسبد و می‌توانید",
+        )
+
+    def test_mi_nouns_untouched(self):
+        for word in ["میلیون", "میکروفون", "میزان", "میدان", "میدانی", "میان‌رده", "مینیمال", "میز", "میله"]:
+            self.assertEqual(s.sanitize(word), word, word)
 
     def test_spaced_verbs_get_zwnj(self):
         self.assertEqual(s.sanitize("می شود و نمی کند"), "می‌شود و نمی‌کند")
 
     def test_plurals_merged_and_spaced(self):
         self.assertEqual(s.sanitize("کتابهای من و کابل های شارژ"), "کتاب‌های من و کابل‌های شارژ")
+
+    def test_non_joining_stems_no_redundant_zwnj(self):
+        self.assertEqual(s.sanitize("صداهای محیط و میزهای کار و روزهای سفر"), "صداهای محیط و میزهای کار و روزهای سفر")
+        self.assertEqual(s.sanitize("تأیید شده و تایید شده و تأییدشده"), "تأییدشده و تأییدشده و تأییدشده")
+        self.assertEqual(s.sanitize("کیلووات ساعت و کیلو وات"), "کیلووات‌ساعت و کیلووات")
 
     def test_comparative_and_participles(self):
         self.assertEqual(s.sanitize("مهمترین ویژگی و بافته شده"), "مهم‌ترین ویژگی و بافته‌شده")
@@ -38,15 +51,22 @@ class SanitizeBasics(unittest.TestCase):
     def test_store_literals(self):
         self.assertEqual(s.sanitize("هوشاستور و گرینلاین"), "هوش استور و گرین لاین")
 
-    def test_arabic_letters_to_persian(self):
+    def test_arabic_letters_and_digits_to_persian(self):
         self.assertEqual(s.sanitize("كتابي مي‌شود"), "کتابی می‌شود")
+        self.assertEqual(s.sanitize("قوة ١٢٣ و 456"), "قوه ۱۲۳ و 456")
 
     def test_be_hamrah_stays_spaced(self):
         self.assertEqual(s.sanitize("به‌همراه کابل"), "به همراه کابل")
         self.assertEqual(s.sanitize("به همراه کابل"), "به همراه کابل")
 
     def test_exceptions_untouched(self):
-        for word in ["تنها", "انتها", "بهتر", "بیشتر", "کمتر", "کامپیوتر", "دفتر", "فیلتر", "اینها", "آنها"]:
+        words = [
+            "تنها", "انتها", "انتهای", "اشتهای", "بهای", "منتها", "اژدها",
+            "بهتر", "بیشتر", "کمتر", "کامپیوتر", "دفتر", "فیلتر", "اینها", "آنها",
+            "پرینتر", "اسپلیتر", "بوستر", "کنورتر", "روتر", "شاتر", "تستر", "هیتر",
+            "کیلومتر", "پارامتر", "کاراکتر", "کلانتر",
+        ]
+        for word in words:
             self.assertEqual(s.sanitize(word), word, word)
 
     def test_html_and_url_are_protected(self):
@@ -66,7 +86,7 @@ class SanitizeBasics(unittest.TestCase):
         samples = [
             "میشود و کابل های من و مهمترین ویژگی و پاور بانک 20000 میلی آمپر",
             "<div><h1>لپ تاپ</h1><p>بافته شده و گوشی ها سالم می مانند</p></div>",
-            "مليون تومان براي خريد كتاب",
+            "مليون تومان براي خريد كتاب و پرینتر و کیلووات ساعت",
         ]
         for src in samples:
             once = s.sanitize(src)

@@ -1,7 +1,6 @@
-## 3. Voice — the style that gets accepted
+## 1. Voice — the style that gets accepted
 
-Calibrate against the ✅ samples in `persian-humanizer`
-(`references/samples.md`) and
+Calibrate against the ✅ samples in `references/samples.md` and
 put them INSIDE the prompt as few-shot. Rule lists alone do not prevent a
 «حس AI می‌ده» rejection.
 
@@ -30,7 +29,7 @@ put them INSIDE the prompt as few-shot. Rule lists alone do not prevent a
   each sentence states ONE fact (ASD-STE100). Never cycle synonyms for one concept —
   pick one term once (only «درگاه», only «تنظیمات»).
 - **Few-shot from OUR accepted copy:** once a product is approved, its final
-  `out/<id>/desc.html` is the best calibration text. Paste two accepted bodies verbatim
+  approved HTML is the best calibration text. Paste two accepted bodies verbatim
   into the next prompt.
 - After generating, grep the sanitized HTML for every banned pattern; each must return 0.
 
@@ -52,4 +51,4 @@ put them INSIDE the prompt as few-shot. Rule lists alone do not prevent a
 with mechanisms/specs → (3) split long sentences to one-fact statements → (4) self-audit
 «آیا هنوز بوی انشا یا تبلیغات تلویزیونی می‌دهد؟» and prune → (5) orthography check (ZWNJ).
 On rejection, never rewrite from scratch twice: take the version the owner preferred (keep
-`gemini_vN.txt` on disk), swap only the sentences he named, show the diff.
+versioned drafts on disk), swap only the sentences he named, show the diff.

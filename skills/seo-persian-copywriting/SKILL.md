@@ -16,7 +16,7 @@ Paths in this file are relative to this skill's folder. Run the scripts with:
 | Step | Command |
 |---|---|
 | Sanitize ZWNJ / Arabic chars / FAQ | `python3 scripts/sanitize_fa.py FILE` (`--check` = dry run, exit 1 if dirty) |
-| Validate copy + meta + title | `python3 scripts/check_copy.py FILE --name "..." --title "..." --meta "..."` |
+| Validate copy + meta + title | `python3 scripts/check_copy.py FILE --mode product --name "..." --title "..." --meta "..." --keyword "..." --slug "..."` |
 | Write product copy | fill `prompts/digikala-intro-fa.md` and send it to a strong Persian-writing model |
 | Deep rules | `references/*.md` (see map at the end) |
 
@@ -120,12 +120,13 @@ the verification and the deterministic checks (see "Delegation").
    `/product/`); one H1; internal link to parent category; one external link to the official
    manufacturer (`rel="noopener"`); image alt = natural product name + keyword; WebP/AVIF.
 4. **Content:** unique, first-hand, fact-based — never copy manufacturer/competitor text.
-   E-E-A-T signals, visible price/stock/warranty, update dates, no invented claims. Quality
-   floors: product 400 words, category 400, home 500, service 800, blog 1,500; doorway-page
-   warning at 30+ location pages, hard stop at 50+. **Dual-spelling:** formal ZWNJ in titles;
-   spaced/merged variants once in body/FAQ; focus keyword comma variants; on-site search
-   synonyms in theme settings (never hand-edit serialized options in MySQL) — verify via the
-   AJAX endpoint, not the cached page.
+   E-E-A-T signals, visible price/stock/warranty, update dates, no invented claims. General
+   quality floors: category 400 words, home 500, service 800, blog 1,500, long-form product
+   400+ (note: this store's default short product copy is 70–110 words and works fine for
+   Google); doorway-page warning at 30+ location pages, hard stop at 50+. **Dual-spelling:**
+   formal ZWNJ in titles; spaced/merged variants once in body/FAQ; focus keyword comma
+   variants; on-site search synonyms in theme settings (never hand-edit serialized options in
+   MySQL) — verify via the AJAX endpoint, not the cached page.
 5. **Technical:** static `robots.txt` at root with sitemap line; `sitemap_index.xml` (Rank
    Math) is **not** the catalog — diff against live products (published / indexable / sitemap /
    301 orphans / missing / frozen `lastmod`); sitemap cache purge is UI-only. Self-referencing
@@ -163,17 +164,23 @@ the verification and the deterministic checks (see "Delegation").
 
 ## Verify before delivering
 
-- [ ] `scripts/sanitize_fa.py --check` reports **0 changes**; Arabic chars gone; store literals correct; U+200C count matches after publish.
-- [ ] Digits Persian + Latin `,`; model codes/standards Latin; H1 == product name byte-for-byte.
+**All Persian pages & copy:**
+- [ ] `scripts/sanitize_fa.py --check` reports **0 changes**; Arabic letters/digits gone; store literals correct; U+200C count matches after publish.
+- [ ] `scripts/check_copy.py` passes with **0 errors** (use `--mode product|category|cable|longform`).
+- [ ] Digits Persian + Latin `,`; model codes/standards Latin.
 - [ ] Voice: third person, affirmative, concrete subject, no puffery/openers/direct address/bureaucratic passive; one fact per sentence.
-- [ ] Structure: intro present, 70–110 words, no `<img>`, wrappers intact, no boilerplate disclaimers, specs only from verified data.
 - [ ] Meta 105–130 chars (measured), standard pattern, «ضمانت», exact name inside, no tails.
-- [ ] Title ≤50 chars, «قیمت و خرید» prefix, Persian + Latin brand/model, ASCII digit, no store suffix, tokens already in H1.
-- [ ] Focus keyword ≤4 words + variants; exact match in title, meta, first 10%, one H2; URL ≤75 chars.
-- [ ] Internal parent-category link + one official external link; gallery alts set.
-- [ ] POS-only untouched; cables/adapters attributes-only; attribute table filled same pass.
+- [ ] Title ≤50 chars, «قیمت و خرید» prefix, Persian + Latin brand/model, ASCII digit, no store suffix, tokens already in H1/intro.
+- [ ] Focus keyword ≤4 words + variants; exact match in title, meta, first 10%; URL ≤75 chars.
+- [ ] POS-only untouched; cables/adapters attributes-only; attribute table filled same pass; gallery alts set.
 - [ ] Presented as RTL PNG, one product at a time, 👍/👎, applied only after approval, live verified with cache-buster.
 - [ ] No FAQPage/HowTo recommendations; CWV uses INP; all metrics labeled; sitemap≠catalog checked.
+
+**Default short product copy (`--mode product`):**
+- [ ] H1 == product name byte-for-byte; intro `<p>` immediately after H1; 70–110 words; no `<img>`, no headings/lists/FAQ; no boilerplate disclaimers; specs only from verified data.
+
+**Category buying guide (`--mode category`) or explicit Rank Math long-form (`--mode longform`):**
+- [ ] Exact focus keyword in at least one `<h2>`; internal parent-category link + one official external link (`rel="noopener"`); dual-spelling variant woven once in body/FAQ.
 
 ## Reference map
 

@@ -77,8 +77,7 @@ and merged (`بیسیم`).
 3. **Verify via the AJAX endpoint, not the results page** (CDN-cached, lies):
    `POST /wp-admin/admin-ajax.php` with `action=woodmart_ajax_search&query=<term>&number=5&post_type=product`
    → read `suggestions[].no_results`. Batch variant: a small batch script can weave the variants
-   (dry-run; `--apply` pushes). Standard 20+ mapping pairs in `hoshstore-seo` →
-   `references/dual-spelling-search.md`.
+   (dry-run; `--apply` pushes). Standard 20+ mapping pairs in `references/dual-spelling-search.md`.
 
 ## 5. URL, headings, links, images
 

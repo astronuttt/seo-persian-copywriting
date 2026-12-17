@@ -31,7 +31,7 @@ and the rules learned from real store operations are now one skill with deep ref
 │   └── scripts/
 │       ├── sanitize_fa.py       # deterministic ZWNJ / Arabic-letter / FAQ sanitizer
 │       └── check_copy.py        # copy + meta + title + banned-pattern validator
-├── tests/                       # stdlib unittest suite (26 tests)
+├── tests/                       # stdlib unittest suite (35 tests)
 ├── AGENTS.md                    # pointer for AGENTS.md-aware harnesses
 └── .github/workflows/ci.yml
 ```
@@ -64,11 +64,14 @@ python3 $S/scripts/sanitize_fa.py draft.txt                # prints sanitized te
 python3 $S/scripts/sanitize_fa.py --in-place draft.txt     # rewrites the file
 python3 $S/scripts/sanitize_fa.py --check draft.txt        # exit 1 while fixes remain
 
-# 2. Validate copy, meta description and SEO title
+# 2. Validate copy, meta description and SEO title (modes: product | category | cable | longform)
 python3 $S/scripts/check_copy.py copy.html \
+  --mode product \
   --name "پاوربانک گرین لاین مدل Rome ظرفیت 20000 میلی‌آمپر ساعت" \
   --title "قیمت و خرید پاوربانک 20000 گرین لاین Rome" \
-  --meta "خرید پاوربانک ... ضمانت اصالت کالا و ارسال سریع از هوش استور."
+  --meta "خرید پاوربانک ... ضمانت اصالت کالا و ارسال سریع از هوش استور." \
+  --keyword "پاوربانک 20000, پاور بانک 20000" \
+  --slug "powerbank-green-lion-rome-20000"
 
 # 3. Ask a model to write (fill the placeholders first)
 cat $S/prompts/digikala-intro-fa.md
@@ -108,8 +111,8 @@ and the copy/title/meta validator (good copy passes, each rule failure is caught
 
 ## Customize
 
-- **Store name**: replace `{STORE_NAME}` in the prompt and the meta pattern with your store
-  (the repo defaults to `هوش استور` in examples).
+- **Store name**: replace `{STORE_NAME}` in the prompt and pass `--store "<name>"` to
+  `check_copy.py` (the repo defaults to `هوش استور`).
 - **Meta band**: `check_copy.py --meta-min 105 --meta-max 130` (adjust if your SERP needs it).
 - **Word band**: `--min-words 70 --max-words 120` for the default short shape.
 - **Banned words**: edit `skills/seo-persian-copywriting/references/banned-patterns.json`

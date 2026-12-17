@@ -45,7 +45,7 @@ script on EVERY model output before showing/applying it. Reference script:
 `python3 scripts/sanitize_fa.py < file.txt` (this skill's `scripts/`).
 
 The pipeline MUST handle:
-1. Arabic char normalization (`ي`→`ی`, `ك`→`ک`, `ۀ`→`ه‌ی`).
+1. Arabic char & digit normalization (`ي`/`ى`→`ی`, `ك`→`ک`, `ة`→`ه`, `ۀ`→`ه‌ی`, Arabic-Indic `٠-٩`→`۰-۹`).
 2. **Fully merged words:**
    - Verbal prefixes: `میشود`→`می‌شود`, `میکند`→`می‌کند`, `نمیکند`→`نمی‌کند`.
    - Plural suffixes: `\b([آ-ی]{2,})(های|ها)\b` → `\1\u200c\2`; exclude true roots `تنها، انتها، اشتها، رها، بها`.
