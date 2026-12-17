@@ -29,9 +29,13 @@ and the rules learned from real store operations are now one skill with deep ref
 │   │   ├── category-copy-bank.md       # category angles + classification traps
 │   │   └── dual-spelling-search.md     # ZWNJ vs space vs merged: synonyms + verification
 │   └── scripts/
-│       ├── sanitize_fa.py       # deterministic ZWNJ / Arabic-letter / FAQ sanitizer
-│       └── check_copy.py        # copy + meta + title + banned-pattern validator
-├── tests/                       # stdlib unittest suite (35 tests)
+│       ├── sanitize_fa.py            # deterministic ZWNJ / Arabic-letter / FAQ sanitizer
+│       ├── check_copy.py             # copy + meta + title + keyword + banned-pattern validator
+│       ├── wc_seo.py                 # WooCommerce + Rank Math SEO ops, live verify, synonyms, meta builder
+│       ├── sitemap_catalog_diff.py   # live Rank Math sitemap vs WooCommerce catalog auditor
+│       ├── gsc_seo.py                # GSC quick-wins, 28d compare, %XX-safe URL inspection & coverage
+│       └── rankmath_eval.py          # optional Playwright Rank Math analyzer.js score evaluator
+├── tests/                            # stdlib unittest suite (offline, zero external deps)
 ├── AGENTS.md                    # pointer for AGENTS.md-aware harnesses
 └── .github/workflows/ci.yml
 ```
@@ -52,7 +56,23 @@ git clone https://github.com/astronuttt/seo-persian-copywriting.git
 | Codex / OpenCode / Cursor / others | Keep the repo in the project and let `AGENTS.md` point here; or copy `skills/seo-persian-copywriting/` into your skills folder |
 | Anything else | Read `skills/seo-persian-copywriting/SKILL.md` and pass the referenced files on demand |
 
-No dependency install is required: the scripts use Python 3.10+ stdlib only.
+No dependency install is required for core scripts (`sanitize_fa.py`, `check_copy.py`,
+`wc_seo.py`, `sitemap_catalog_diff.py`): they use Python 3.10+ stdlib only.
+Optional live API/browser scripts: `gsc_seo.py` uses `google-auth` + `google-api-python-client`;
+`rankmath_eval.py` uses `playwright`.
+
+### Store / GSC environment variables (never hardcoded)
+
+```bash
+export WORDPRESS_SITE_URL="https://example.ir"
+export WOOCOMMERCE_CONSUMER_KEY="ck_..."
+export WOOCOMMERCE_CONSUMER_SECRET="cs_..."
+export WP_USERNAME="your-wp-user"
+export WP_APP_PASSWORD="xxxx xxxx xxxx xxxx"
+export GSC_KEY_FILE="/path/to/gsc-credentials.json"
+export GSC_SITE_URL="sc-domain:example.ir"
+export STORE_NAME="هوش استور"
+```
 
 ## Quick start
 
@@ -73,7 +93,14 @@ python3 $S/scripts/check_copy.py copy.html \
   --keyword "پاوربانک 20000, پاور بانک 20000" \
   --slug "powerbank-green-lion-rome-20000"
 
-# 3. Ask a model to write (fill the placeholders first)
+# 3. Build 105-130 char meta candidates, check Google Suggest (fa), verify live page, or diff sitemap vs catalog
+python3 $S/scripts/wc_seo.py meta-candidates --name "پاوربانک گرین لاین مدل Rome ظرفیت 20000 میلی‌آمپر ساعت" --spec "توان ۲۲.۵ وات"
+python3 $S/scripts/wc_seo.py autocomplete "پاوربانک گرین لاین"
+python3 $S/scripts/wc_seo.py verify-live "https://hoshstore.ir/product/..."
+python3 $S/scripts/sitemap_catalog_diff.py --site https://hoshstore.ir
+python3 $S/scripts/gsc_seo.py quick-wins --days 28
+
+# 4. Ask a model to write (fill the placeholders first)
 cat $S/prompts/digikala-intro-fa.md
 ```
 

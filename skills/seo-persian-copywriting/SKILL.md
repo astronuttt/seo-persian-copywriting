@@ -17,6 +17,10 @@ Paths in this file are relative to this skill's folder. Run the scripts with:
 |---|---|
 | Sanitize ZWNJ / Arabic chars / FAQ | `python3 scripts/sanitize_fa.py FILE` (`--check` = dry run, exit 1 if dirty) |
 | Validate copy + meta + title | `python3 scripts/check_copy.py FILE --mode product --name "..." --title "..." --meta "..." --keyword "..." --slug "..."` |
+| Store SEO ops + meta/live/synonyms | `python3 scripts/wc_seo.py <meta-candidates\|autocomplete\|verify-live\|check-synonyms\|query\|get\|apply-product\|apply-category\|set-alt\|replace-word\|audit-cats\|audit-attrs>` |
+| Sitemap vs live catalog diff | `python3 scripts/sitemap_catalog_diff.py --site https://...` |
+| GSC analytics, quick wins, inspection | `python3 scripts/gsc_seo.py <sitemaps\|inspect\|queries\|pages\|quick-wins\|compare\|coverage\|experiment>` |
+| Rank Math JS score (optional) | `python3 scripts/rankmath_eval.py --product-id ID --wp-scripts-dir ... --analyzer-js ...` |
 | Write product copy | fill `prompts/digikala-intro-fa.md` and send it to a strong Persian-writing model |
 | Deep rules | `references/*.md` (see map at the end) |
 
@@ -198,4 +202,8 @@ the verification and the deterministic checks (see "Delegation").
 | `references/dual-spelling-search.md` | ZWNJ vs space vs merged: synonym mapping, verification, where each spelling goes |
 | `prompts/digikala-intro-fa.md` | Ready prompt template for a Persian-writing model (fill `{NAME}`, `{STORE_NAME}`, `{SPECS}`) |
 | `scripts/sanitize_fa.py` | Deterministic sanitizer (`--check`, `--in-place`, `--json`) |
-| `scripts/check_copy.py` | Copy/SEO validator (meta length, title, ZWNJ, banned patterns, H1, digits) |
+| `scripts/check_copy.py` | Copy/SEO validator (`--mode product\|category\|cable\|longform`, meta, title, keyword, slug, ZWNJ, banned patterns) |
+| `scripts/wc_seo.py` | Env-driven WooCommerce + Rank Math SEO CLI (query, POS-safe apply, term meta, alt text, 5-field replace, audits, live `?nocache=1` verify, Woodmart synonyms, autocomplete, meta length builder) |
+| `scripts/sitemap_catalog_diff.py` | Live Rank Math sitemap vs WooCommerce catalog diff (missing, orphan 301s, frozen `lastmod`, boilerplate/price/meta gaps) |
+| `scripts/gsc_seo.py` | GSC CLI with automatic `%XX` uppercase normalization, `quick-wins` (pos 8–25), 28-day weighted `compare`, coverage sampling, experiment tracking |
+| `scripts/rankmath_eval.py` | Optional Playwright headless Rank Math `analyzer.js` score evaluator (single product or batch) |
